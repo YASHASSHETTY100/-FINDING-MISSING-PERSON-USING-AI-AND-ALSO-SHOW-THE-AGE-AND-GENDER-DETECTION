@@ -16,6 +16,7 @@ import json
 import secrets
 import string
 from difflib import SequenceMatcher
+from typing import Optional, Union, List
 import numpy as np
 import face_recognition  # New import for facial recognition
 from streamlit_js_eval import streamlit_js_eval
@@ -254,7 +255,7 @@ def init_db():
     conn.commit()
     conn.close()
 
-def create_notification(title: str, message: str, level: str = 'info', payload: dict | None = None):
+def create_notification(title: str, message: str, level: str = 'info', payload: Optional[dict] = None):
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute(
@@ -265,7 +266,7 @@ def create_notification(title: str, message: str, level: str = 'info', payload: 
     conn.close()
 
 
-def notify_new_submission(report_id: int, source: str, tracking_code: str | None, reporter_phone: str | None):
+def notify_new_submission(report_id: int, source: str, tracking_code: Optional[str], reporter_phone: Optional[str]):
     """Create an admin-facing notification for any new report submission."""
     message_parts = [f"Report #{report_id} submitted via {source} portal."]
     if tracking_code:
@@ -439,7 +440,7 @@ def get_stats():
     return missing_count, found_count, alerts, pending_matches
 
 
-def record_match_result(source_report_id: int, candidate_report_id: int | None, similarity: float, match_type: str, details: dict):
+def record_match_result(source_report_id: int, candidate_report_id: Optional[int], similarity: float, match_type: str, details: dict):
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     # Avoid duplicate matches for the same pair and type
@@ -471,7 +472,7 @@ def update_match_status(match_id: int, new_status: str):
     conn.close()
 
 
-def get_match_results(status_filter: list[str] | None = None, limit: int = 20):
+def get_match_results(status_filter: Optional[List[str]] = None, limit: int = 20):
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     if status_filter:
@@ -534,7 +535,7 @@ def get_person_matches(person_id: int):
     ]
 
 
-def run_matching_pipeline(report_id: int, image_bytes: bytes | None, person_name: str, last_seen_location: str, age: str):
+def run_matching_pipeline(report_id: int, image_bytes: Optional[bytes], person_name: str, last_seen_location: str, age: str):
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("""

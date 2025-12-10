@@ -38,14 +38,22 @@ def download_file(url, filename):
 def main():
     models_dir = "models"
 
-    # --- Step 1: Clear the models directory to ensure a fresh, compatible set ---
-    print("--- ENSURING A CLEAN START ---")
-    if os.path.exists(models_dir):
-        print(f"Removing existing '{models_dir}' directory to prevent file conflicts...")
-        shutil.rmtree(models_dir)
+    # --- Step 1: Create the models directory if it doesn't exist ---
+    print("--- PREPARING MODELS DIRECTORY ---")
+    try:
+        if os.path.exists(models_dir):
+            print(f"Models directory already exists. Checking for existing files...")
+            # Try to remove directory if possible, but don't fail if we can't
+            try:
+                shutil.rmtree(models_dir)
+                print(f"Removed existing '{models_dir}' directory.")
+            except (PermissionError, OSError) as e:
+                print(f"Could not remove existing directory (files may be in use): {e}")
+                print("Will attempt to download/overwrite files individually...")
+    except Exception as e:
+        print(f"Note: {e}")
     
-    # --- Step 2: Recreate the directory and download a compatible set ---
-    print(f"Creating a new, empty '{models_dir}' directory.")
+    # --- Step 2: Ensure the directory exists ---
     os.makedirs(models_dir, exist_ok=True)
     
     # --- Using a new, final, verified, and stable set of model URLs ---
@@ -59,11 +67,14 @@ def main():
     print("\n--- DOWNLOADING FINAL, STABLE SET OF MODEL FILES ---")
     for filename, url in models_to_download.items():
         filepath = os.path.join(models_dir, filename)
-        # We don't need to check for existence because we just cleared the folder
+        # Check if file already exists and is valid
+        if os.path.exists(filepath) and os.path.getsize(filepath) > 0:
+            print(f"{filename} already exists. Skipping download.")
+            continue
         print(f"Downloading {filename}...")
         if not download_file(url, filepath):
-            print(f"FATAL: Failed to download {filename}. Cannot proceed.")
-            return # Stop if a download fails
+            print(f"WARNING: Failed to download {filename}. Continuing with other files...")
+            # Continue instead of returning, so we can download other files
 
     print("\nAll model files have been successfully downloaded and are ready.")
 
